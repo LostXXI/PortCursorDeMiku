@@ -34,9 +34,9 @@ fi
 DISTRO=$(. /etc/os-release; echo "${ID:-} ${ID_LIKE:-}")
 paquetes() {
   case " $DISTRO " in
-    *" void "*) echo "sudo xbps-install -S gcc pkg-config python3 qt6-base-devel qt6-declarative-devel qt6-wayland layer-shell-qt" ;;
-    *" artix "*|*" arch "*) echo "sudo pacman -S --needed gcc pkgconf python qt6-base qt6-declarative qt6-wayland layer-shell-qt" ;;
-    *) echo "(instala: g++, pkg-config, python3, Qt6 Declarative de desarrollo, Qt6 Wayland y layer-shell-qt)" ;;
+    *" void "*) echo "sudo xbps-install -S gcc pkg-config python3 qt6-base-devel qt6-declarative-devel qt6-wayland layer-shell-qt dbus procps-ng" ;;
+    *" artix "*|*" arch "*) echo "sudo pacman -S --needed gcc pkgconf python qt6-base qt6-declarative qt6-wayland layer-shell-qt dbus procps-ng" ;;
+    *) echo "(instala: g++, pkg-config, python3, Qt6 Declarative de desarrollo, Qt6 Wayland, layer-shell-qt, dbus y procps)" ;;
   esac
 }
 
@@ -54,7 +54,7 @@ faltan() {
   for c in g++ pkg-config; do command -v $c >/dev/null || falta="$falta $c"; done
   if [ -z "$falta" ]; then pkg-config --exists Qt6Widgets Qt6DBus Qt6Quick Qt6Qml || falta="$falta Qt6"; fi
   if [ "$1" = wayfire ]; then
-    command -v python3 >/dev/null || falta="$falta python3"
+    for c in python3 dbus-daemon dbus-send pgrep; do command -v $c >/dev/null || falta="$falta $c"; done
     ls /usr/lib*/qt6/qml/org/kde/layershell/qmldir >/dev/null 2>&1 || falta="$falta layer-shell-qt"
     ls /usr/lib*/qt6/plugins/platforms/libqwayland*.so >/dev/null 2>&1 || falta="$falta qt6-wayland"
   fi
@@ -70,7 +70,7 @@ instalar_programa() {
   g++ -std=c++17 -O2 -fPIC -DDATOS="\"$DATOS/miku-colgante\"" "$AQUI/wayfire/main.cpp" \
       -o "$BIN/miku-colgante.nuevo" $(pkg-config --cflags --libs Qt6Widgets Qt6DBus Qt6Quick Qt6Qml)
   mv -f "$BIN/miku-colgante.nuevo" "$BIN/miku-colgante"
-  cp -r "$AQUI"/comun/* "$AQUI/wayfire/Ventana.qml" "$AQUI/wayfire/configurar.py" "$DATOS/miku-colgante/"
+  cp -r "$AQUI"/comun/* "$AQUI/wayfire/Ventana.qml" "$AQUI/wayfire/configurar.py" "$AQUI/wayfire/bus.sh" "$DATOS/miku-colgante/"
   cat > "$DATOS/applications/miku-colgante.desktop" <<FIN
 [Desktop Entry]
 Type=Application
@@ -146,6 +146,20 @@ Para tenerlos, instala esto y repite:
   di "KDE listo. Se apaga en Preferencias del sistema → Scripts de KWin."
 }
 
+# ¿hay bandeja en el D-Bus que usa Miku? Ella misma lo inicia o se pasa al de Waybar: puede tardar unos segundos
+hay_bandeja() {
+  local pid bus
+  for _ in $(seq 20); do
+    sleep 1
+    pid=$(pgrep -u "$(id -u)" -x miku-colgante | head -1) || true
+    [ -n "$pid" ] || continue
+    bus=$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p') || true
+    if DBUS_SESSION_BUS_ADDRESS=${bus:-unix:path=$XDG_RUNTIME_DIR/bus} dbus-send --session --print-reply --dest=org.freedesktop.DBus / \
+        org.freedesktop.DBus.NameHasOwner string:org.kde.StatusNotifierWatcher 2>/dev/null | grep -q "boolean true"; then return 0; fi
+  done
+  return 1
+}
+
 instalar_wayfire() {
   di "Wayfire"
   local falta; falta=$(faltan wayfire)
@@ -170,9 +184,16 @@ Instálalos y vuelve a ejecutar este script:
     cp "$ej" "$ini"
   fi
   python3 "$AQUI/wayfire/configurar.py" poner "$ini" "$BIN/miku-colgante" "$TAM"
+  if command -v waybar >/dev/null; then python3 "$AQUI/wayfire/waybar.py" || true; fi
   if [ -n "${WAYLAND_DISPLAY:-}" ] && [[ ${XDG_CURRENT_DESKTOP:-} != *KDE* ]] && pgrep -u "$(id -u)" -x wayfire >/dev/null; then
     reiniciar
-    di "Wayfire listo. Si no aparece, cierra sesión y vuelve a entrar."
+    di "Comprobando la bandeja…"
+    if hay_bandeja; then
+      di "Wayfire listo, con el ícono de Miku en la bandeja."
+    else
+      di "Wayfire listo, pero tu barra no muestra bandeja. Cierra sesión y vuelve a entrar; si sigue igual,
+abre los ajustes desde «Miku Colgante» en el menú o con: $BIN/miku-colgante --ajustes"
+    fi
   else
     di "Wayfire listo. Cierra sesión y vuelve a entrar en Wayfire."
   fi

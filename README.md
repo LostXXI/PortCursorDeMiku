@@ -27,7 +27,9 @@ Miku tiene un ícono en la bandeja del sistema:
 
 Los cambios se ven al instante y se guardan en `~/.config/miku-colgante/ajustes.ini`.
 
-En Wayfire la barra debe tener bandeja (en Waybar, el módulo `tray`). Si no la tiene, abre
+En Wayfire, si usas Waybar, el instalador activa su módulo `tray` (deja una copia `.bak-miku`). Si la
+sesión no tiene D-Bus, Miku lo inicia, y si hace falta reinicia Waybar una vez para que muestre el ícono.
+Con otra barra, activa su bandeja a mano. Si no tiene, abre
 «Miku Colgante» desde el menú de aplicaciones o ejecuta `~/.local/bin/miku-colgante --ajustes`.
 
 ## Quitar

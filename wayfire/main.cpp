@@ -3,6 +3,7 @@
 //   miku-colgante --bandeja   KDE: solo el ícono (a Miku la dibuja el script de KWin)
 //   miku-colgante --ajustes   ventana de ajustes
 #include "ajustes.h"
+#include "bus.h"
 #include "ipc.h"
 
 #include <QAction>
@@ -388,6 +389,7 @@ int main(int argc, char **argv)
     }
     const bool colgar = modo.isEmpty();
     if (colgar) {
+        asegurarBus(datos() + "/bus.sh"); // antes de cambiar el entorno, que el D-Bus hereda
         qputenv("QT_QPA_PLATFORM", "wayland");
         qputenv("QT_WAYLAND_SHELL_INTEGRATION", "layer-shell");
     } else {
@@ -415,6 +417,10 @@ int main(int argc, char **argv)
             kwin("/Scripting", "org.kde.kwin.Scripting", "unloadScript", {"miku-colgante"});
         app.quit();
     });
+
+    std::unique_ptr<BusDeWaybar> busDeWaybar;
+    if (colgar)
+        busDeWaybar = std::make_unique<BusDeWaybar>([&] { unico.unlock(); });
 
     QQmlApplicationEngine motor;
     QObject *raiz = nullptr, *props = nullptr;
