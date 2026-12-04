@@ -44,6 +44,7 @@ QtObject {
                 activo: capa.dentro && capa.visible
                 tamano: root.ajustes.tamanoMiku
                 largo: root.ajustes.largoCuerda
+                grosor: root.ajustes.grosorCuerda
                 colorCuerda: root.ajustes.colorCuerda
             }
         }

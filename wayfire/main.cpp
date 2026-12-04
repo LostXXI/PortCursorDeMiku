@@ -178,6 +178,7 @@ static int ventanaAjustes(QApplication &app)
     };
     const auto [filaTam, tam] = deslizador(Ajustes::TamMin, Ajustes::TamMax, 48);
     const auto [filaLargo, largo] = deslizador(Ajustes::LargoMin, Ajustes::LargoMax, 50);
+    const auto [filaGrosor, grosor] = deslizador(Ajustes::GrosorMin, Ajustes::GrosorMax, 2);
     auto *color = new QPushButton;
 
     auto *cursor = new QComboBox;
@@ -213,6 +214,7 @@ static int ventanaAjustes(QApplication &app)
     f->addRow(mostrar);
     f->addRow("Tamaño de Miku:", filaTam);
     f->addRow("Largo de la cuerda:", filaLargo);
+    f->addRow("Grosor de la cuerda:", filaGrosor);
     f->addRow("Color de la cuerda:", color);
     f->addRow("Cursor:", cursor);
     f->addRow("Punto de enganche:", filaEng);
@@ -224,13 +226,15 @@ static int ventanaAjustes(QApplication &app)
     v->addWidget(botones);
 
     const auto pintar = [&] {
-        const QSignalBlocker b1(mostrar), b2(tam), b3(largo), b4(ex), b5(ey);
+        const QSignalBlocker b1(mostrar), b2(tam), b3(largo), b4(ex), b5(ey), b6(grosor);
         mostrar->setChecked(a.visible);
         // los deslizadores siguen a los números aunque sus señales estén bloqueadas
         tam->setValue(a.tamano);
         filaTam->findChild<QSlider *>()->setValue(a.tamano);
         largo->setValue(a.largo);
         filaLargo->findChild<QSlider *>()->setValue(a.largo);
+        grosor->setValue(a.grosor);
+        filaGrosor->findChild<QSlider *>()->setValue(a.grosor);
         QPixmap p(32, 16);
         p.fill(a.color);
         color->setIcon(p);
@@ -259,6 +263,7 @@ static int ventanaAjustes(QApplication &app)
     QObject::connect(mostrar, &QCheckBox::toggled, &d, [&](bool x) { a.visible = x; cambio(); });
     QObject::connect(tam, &QSpinBox::valueChanged, &d, [&](int x) { a.tamano = x; cambio(); });
     QObject::connect(largo, &QSpinBox::valueChanged, &d, [&](int x) { a.largo = x; cambio(); });
+    QObject::connect(grosor, &QSpinBox::valueChanged, &d, [&](int x) { a.grosor = x; cambio(); });
     QObject::connect(ex, &QSpinBox::valueChanged, &d, [&](int x) { a.enganche.setX(x); cambio(); });
     QObject::connect(ey, &QSpinBox::valueChanged, &d, [&](int y) { a.enganche.setY(y); cambio(); });
     QObject::connect(cursor, &QComboBox::activated, &d, [&] {
@@ -421,6 +426,7 @@ int main(int argc, char **argv)
         props->setProperty("visible", a.visible);
         props->setProperty("tamanoMiku", a.tamano);
         props->setProperty("largoCuerda", a.largo);
+        props->setProperty("grosorCuerda", a.grosor);
         props->setProperty("colorCuerda", a.color);
         props->setProperty("enganche", QPointF(a.enganche));
     };

@@ -6,6 +6,7 @@ Item {
     property bool activo: true
     property real tamano: 96
     property real largo: 150
+    property real grosor: 3
     property color colorCuerda: "#464646"
 
     readonly property int tramos: 8
@@ -49,6 +50,7 @@ Item {
     function despertar() { quieta = 0; despierta = true; }
     onTamanoChanged: despertar()
     onLargoChanged: despertar()
+    onGrosorChanged: dibujar()
 
     function cambiar(e, ms) {
         estado = e;
@@ -123,9 +125,10 @@ Item {
             const r = cuerda.itemAt(i);
             if (!r) continue;
             const dx = xs[i + 1] - xs[i], dy = ys[i + 1] - ys[i];
-            r.x = xs[i]; r.y = ys[i] - r.height / 2;
-            r.width = Math.sqrt(dx * dx + dy * dy) + 1;
-            r.rotation = Math.atan2(dy, dx) * 180 / Math.PI;
+            // cada tramo sobresale medio grosor por lado: los extremos redondos tapan las uniones
+            r.x = xs[i] - grosor / 2; r.y = ys[i] - grosor / 2;
+            r.width = Math.sqrt(dx * dx + dy * dy) + grosor;
+            r.giro = Math.atan2(dy, dx) * 180 / Math.PI;
         }
         puntaX = xs[n]; puntaY = ys[n];
         const ex = xs[n] - xs[0], ey = ys[n] - ys[0];
@@ -150,10 +153,11 @@ Item {
         id: cuerda
         model: c.tramos
         Rectangle {
-            height: 3; radius: 1.5
+            property real giro: 0
+            height: c.grosor; radius: c.grosor / 2
             color: c.colorCuerda
             antialiasing: true
-            transformOrigin: Item.Left
+            transform: Rotation { origin.x: c.grosor / 2; origin.y: c.grosor / 2; angle: giro }
         }
     }
 

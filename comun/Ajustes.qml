@@ -6,6 +6,7 @@ QtObject {
     property bool visible: true
     property int tamanoMiku: 96                 // px (96 = tamaño original)
     property int largoCuerda: 150               // px
+    property int grosorCuerda: 3                // px
     property color colorCuerda: "#464646"
     property point enganche: Qt.point(34, 44)   // del punto de clic a donde nace la cuerda (puerro de 64 px)
     property bool ocultarEnPantallaCompleta: true   // solo KDE; en Wayfire ya queda debajo

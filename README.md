@@ -22,7 +22,7 @@ activa los plugins `ipc`, `ipc-rules` y `autostart`, pone el cursor y el autoarr
 
 Miku tiene un ícono en la bandeja del sistema:
 
-- **Clic izquierdo:** abre los ajustes (tamaño, cuerda, color y cursor).
+- **Clic izquierdo:** abre los ajustes (tamaño de Miku; largo, grosor y color de la cuerda; y cursor).
 - **Clic derecho:** Ajustes, Mostrar a Miku y Salir.
 
 Los cambios se ven al instante y se guardan en `~/.config/miku-colgante/ajustes.ini`.

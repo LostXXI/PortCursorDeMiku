@@ -11,14 +11,15 @@ struct Ajustes {
     bool visible = true;
     int tamano = 96;
     int largo = 150;
+    int grosor = 3;
     QColor color{"#464646"};
     QPoint enganche{34, 44};
 
-    static constexpr int TamMin = 32, TamMax = 384, LargoMin = 20, LargoMax = 800, EngMin = -64, EngMax = 256;
+    static constexpr int TamMin = 32, TamMax = 384, LargoMin = 20, LargoMax = 800, GrosorMin = 1, GrosorMax = 20, EngMin = -64, EngMax = 256;
 
     bool operator==(const Ajustes &o) const
     {
-        return visible == o.visible && tamano == o.tamano && largo == o.largo && color == o.color && enganche == o.enganche;
+        return visible == o.visible && tamano == o.tamano && largo == o.largo && grosor == o.grosor && color == o.color && enganche == o.enganche;
     }
     bool operator!=(const Ajustes &o) const { return !(*this == o); }
 
@@ -39,6 +40,7 @@ struct Ajustes {
         a.visible = s.value("visible", a.visible).toBool();
         a.tamano = entero("tamano", a.tamano, TamMin, TamMax);
         a.largo = entero("largo", a.largo, LargoMin, LargoMax);
+        a.grosor = entero("grosor", a.grosor, GrosorMin, GrosorMax);
         const QColor c(s.value("color").toString());
         if (c.isValid())
             a.color = c;
@@ -53,6 +55,7 @@ struct Ajustes {
         s.setValue("visible", visible);
         s.setValue("tamano", tamano);
         s.setValue("largo", largo);
+        s.setValue("grosor", grosor);
         s.setValue("color", color.name());
         s.setValue("enganche_x", enganche.x());
         s.setValue("enganche_y", enganche.y());
@@ -61,6 +64,6 @@ struct Ajustes {
     // formato que lee kde/main.qml
     QString paraKwin() const
     {
-        return QString("%1|%2|%3|%4|%5|%6").arg(visible ? 1 : 0).arg(tamano).arg(largo).arg(color.name()).arg(enganche.x()).arg(enganche.y());
+        return QString("%1|%2|%3|%4|%5|%6|%7").arg(visible ? 1 : 0).arg(tamano).arg(largo).arg(color.name()).arg(enganche.x()).arg(enganche.y()).arg(grosor);
     }
 };
