@@ -10,20 +10,29 @@ Copia esta carpeta al equipo y, con tu usuario (sin sudo):
     ./instalar.sh            # detecta KDE y/o Wayfire
     ./instalar.sh kde        # solo KDE
     ./instalar.sh wayfire    # solo Wayfire
+    ./instalar.sh wayfire --config ~/otra/ruta/wayfire.ini
 
-Para Wayfire se compila un programa pequeño. Si falta algún paquete, el instalador
-muestra el comando exacto para tu distro. Wayfire debe estar instalado antes.
+Se compila un programa pequeño (bandeja, ajustes y, en Wayfire, la propia Miku). Si falta
+algún paquete, el instalador muestra el comando para tu distro. Wayfire debe estar instalado antes.
 
 En Wayfire, el instalador modifica `wayfire.ini` (deja una copia `.bak-miku`):
 activa los plugins `ipc`, `ipc-rules` y `autostart`, pone el cursor y el autoarranque.
 
 ## Ajustar
 
-Edita `comun/Ajustes.qml` (tamaño, largo y color de la cuerda) y repite `./instalar.sh`.
+Miku tiene un ícono en la bandeja del sistema:
+
+- **Clic izquierdo:** abre los ajustes (tamaño, largo y color de la cuerda, punto de enganche).
+- **Clic derecho:** Ajustes, Mostrar a Miku y Salir.
+
+Los cambios se ven al instante y se guardan en `~/.config/miku-colgante/ajustes.ini`.
+
+En Wayfire la barra debe tener bandeja (en Waybar, el módulo `tray`). Si no la tiene, abre
+«Miku Colgante» desde el menú de aplicaciones o ejecuta `~/.local/bin/miku-colgante --ajustes`.
 
 ## Quitar
 
-    ./desinstalar.sh
+    ./desinstalar.sh         # admite también --config RUTA
 
 ## Créditos
 

@@ -47,6 +47,8 @@ Item {
     }
 
     function despertar() { quieta = 0; despierta = true; }
+    onTamanoChanged: despertar()
+    onLargoChanged: despertar()
 
     function cambiar(e, ms) {
         estado = e;

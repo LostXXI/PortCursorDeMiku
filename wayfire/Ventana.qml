@@ -14,6 +14,7 @@ QtObject {
             id: capa
             required property var modelData
             readonly property point local: Qt.point(root.cursor.x - modelData.virtualX, root.cursor.y - modelData.virtualY)
+            readonly property point ancla: Qt.point(local.x + root.ajustes.enganche.x, local.y + root.ajustes.enganche.y)
             readonly property bool dentro: root.cursor.x >= 0 && local.x >= 0 && local.y >= 0 && local.x < modelData.width && local.y < modelData.height
 
             screen: modelData
@@ -21,7 +22,7 @@ QtObject {
             height: modelData.height
             color: "transparent"
             flags: Qt.FramelessWindowHint | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus
-            visible: true
+            visible: root.ajustes.visible
 
             LayerShell.Window.scope: "miku-colgante"
             LayerShell.Window.layer: LayerShell.Window.LayerTop
@@ -30,9 +31,9 @@ QtObject {
             LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
             LayerShell.Window.activateOnShow: false
 
-            onLocalChanged: if (dentro) colgante.mover(local.x + root.ajustes.enganche.x, local.y + root.ajustes.enganche.y)
+            onAnclaChanged: if (dentro) colgante.mover(ancla.x, ancla.y)
             onDentroChanged: if (dentro) {
-                colgante.mover(local.x + root.ajustes.enganche.x, local.y + root.ajustes.enganche.y);
+                colgante.mover(ancla.x, ancla.y);
                 colgante.reiniciar();
             }
 
@@ -40,7 +41,7 @@ QtObject {
                 id: colgante
                 anchors.fill: parent
                 visible: capa.dentro
-                activo: capa.dentro
+                activo: capa.dentro && capa.visible
                 tamano: root.ajustes.tamanoMiku
                 largo: root.ajustes.largoCuerda
                 colorCuerda: root.ajustes.colorCuerda

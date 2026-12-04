@@ -1,6 +1,7 @@
 #!/bin/bash
 # Miku Colgante: instala en tu carpeta personal, sin sudo.
-# Uso: ./instalar.sh [kde|wayfire]   (sin argumento: lo que encuentre instalado)
+# Uso: ./instalar.sh [kde|wayfire] [--config RUTA/wayfire.ini]
+# Sin escritorio indicado, instala para los que encuentre.
 set -euo pipefail
 AQUI=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 DATOS=${XDG_DATA_HOME:-$HOME/.local/share}
@@ -11,14 +12,24 @@ di() { printf '\033[1;36m%s\033[0m\n' "$*"; }
 error() { printf '\033[1;31m%s\033[0m\n' "$*" >&2; exit 1; }
 [ "$(id -u)" -ne 0 ] || error "Ejecútalo con tu usuario, sin sudo."
 
-case "${1:-auto}" in
-  kde|wayfire) MODOS=$1 ;;
-  auto) MODOS=""
-    if command -v kwin_wayland >/dev/null; then MODOS="kde"; fi
-    if command -v wayfire >/dev/null; then MODOS="$MODOS wayfire"; fi
-    [ -n "$MODOS" ] || error "No encuentro ni KDE (kwin_wayland) ni Wayfire." ;;
-  *) error "Uso: $0 [kde|wayfire]" ;;
-esac
+USO="Uso: $0 [kde|wayfire] [--config RUTA/wayfire.ini]"
+MODOS=""
+WAYFIRE_INI=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    kde|wayfire) MODOS="$MODOS $1"; shift ;;
+    -c|--config)
+      [ -n "${2:-}" ] || error "Falta la ruta después de $1. $USO"
+      [ -f "$2" ] || error "No existe el archivo $2"
+      WAYFIRE_INI=$(readlink -f "$2"); shift 2 ;;
+    *) error "$USO" ;;
+  esac
+done
+if [ -z "$MODOS" ]; then
+  if command -v kwin_wayland >/dev/null; then MODOS="kde"; fi
+  if command -v wayfire >/dev/null; then MODOS="$MODOS wayfire"; fi
+  [ -n "$MODOS" ] || error "No encuentro ni KDE (kwin_wayland) ni Wayfire."
+fi
 
 DISTRO=$(. /etc/os-release; echo "${ID:-} ${ID_LIKE:-}")
 paquetes() {
@@ -36,6 +47,47 @@ instalar_cursor() {
   cp -a "$AQUI/cursor/Miku-Colgante" "$HOME/.icons/"
 }
 
+faltan() {
+  local falta=""
+  for c in g++ pkg-config; do command -v $c >/dev/null || falta="$falta $c"; done
+  if [ -z "$falta" ]; then pkg-config --exists Qt6Widgets Qt6DBus Qt6Quick Qt6Qml || falta="$falta Qt6"; fi
+  if [ "$1" = wayfire ]; then
+    command -v python3 >/dev/null || falta="$falta python3"
+    ls /usr/lib*/qt6/qml/org/kde/layershell/qmldir >/dev/null 2>&1 || falta="$falta layer-shell-qt"
+    ls /usr/lib*/qt6/plugins/platforms/libqwayland*.so >/dev/null 2>&1 || falta="$falta qt6-wayland"
+  fi
+  echo "$falta"
+}
+
+COMPILADO=""
+instalar_programa() {
+  [ -z "$COMPILADO" ] || return 0
+  di "Compilando el programa (bandeja y ajustes)"
+  mkdir -p "$BIN" "$DATOS/miku-colgante" "$DATOS/applications"
+  # shellcheck disable=SC2046
+  g++ -std=c++17 -O2 -fPIC -DDATOS="\"$DATOS/miku-colgante\"" "$AQUI/wayfire/main.cpp" \
+      -o "$BIN/miku-colgante.nuevo" $(pkg-config --cflags --libs Qt6Widgets Qt6DBus Qt6Quick Qt6Qml)
+  mv -f "$BIN/miku-colgante.nuevo" "$BIN/miku-colgante"
+  cp -r "$AQUI"/comun/* "$AQUI/wayfire/Ventana.qml" "$DATOS/miku-colgante/"
+  cat > "$DATOS/applications/miku-colgante.desktop" <<FIN
+[Desktop Entry]
+Type=Application
+Name=Miku Colgante
+Comment=Ajustes de la Miku que cuelga del cursor
+Exec="$BIN/miku-colgante" --ajustes
+Icon=$DATOS/miku-colgante/icono.png
+Categories=Settings;
+FIN
+  COMPILADO=si
+}
+
+# (re)inicia el programa si estamos dentro de ese escritorio
+reiniciar() {
+  pkill -u "$(id -u)" -x miku-colgante || true
+  sleep 0.5
+  setsid "$BIN/miku-colgante" "$@" >/dev/null 2>&1 </dev/null &
+}
+
 instalar_kde() {
   di "KDE: script de KWin"
   local tmp; tmp=$(mktemp -d)
@@ -49,32 +101,45 @@ instalar_kde() {
   kwriteconfig6 --file kcminputrc --group Mouse --key cursorSize --notify "$TAM"
   plasma-apply-cursortheme Miku-Colgante --size "$TAM" >/dev/null 2>&1 || true
   kwriteconfig6 --file kwinrc --group Plugins --key miku-colganteEnabled true
+  local falta; falta=$(faltan kde)
+  if [ -z "$falta" ]; then
+    instalar_programa
+    mkdir -p "$CONF/autostart"
+    cat > "$CONF/autostart/miku-colgante.desktop" <<FIN
+[Desktop Entry]
+Type=Application
+Name=Miku Colgante (bandeja)
+Exec="$BIN/miku-colgante" --bandeja
+Icon=$DATOS/miku-colgante/icono.png
+OnlyShowIn=KDE;
+FIN
+  else
+    di "Miku funcionará, pero sin ícono en la bandeja ni ajustes. Faltan:$falta
+Para tenerlos, instala esto y repite:
+  $(paquetes)"
+  fi
   if [[ ${XDG_CURRENT_DESKTOP:-} == *KDE* ]]; then
     dbus-send --session --print-reply --dest=org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript string:miku-colgante >/dev/null 2>&1 || true
     dbus-send --session --type=method_call --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure || true
+    sleep 1
+    if ! dbus-send --session --print-reply --dest=org.kde.KWin /Scripting org.kde.kwin.Scripting.isScriptLoaded string:miku-colgante 2>/dev/null | grep -q "boolean true"; then
+      di "Miku aparecerá cuando vuelvas a iniciar sesión."
+    fi
+    if [ -z "$falta" ]; then reiniciar --bandeja; fi
   fi
   di "KDE listo. Se apaga en Preferencias del sistema → Scripts de KWin."
 }
 
 instalar_wayfire() {
-  di "Wayfire: compilando el programa"
-  local falta=""
-  for c in g++ pkg-config python3; do command -v $c >/dev/null || falta="$falta $c"; done
-  if [ -z "$falta" ]; then pkg-config --exists Qt6Quick Qt6Qml Qt6Gui || falta="$falta Qt6"; fi
-  ls /usr/lib*/qt6/qml/org/kde/layershell/qmldir >/dev/null 2>&1 || falta="$falta layer-shell-qt"
-  ls /usr/lib*/qt6/plugins/platforms/libqwayland*.so >/dev/null 2>&1 || falta="$falta qt6-wayland"
+  di "Wayfire"
+  local falta; falta=$(faltan wayfire)
   [ -z "$falta" ] || error "Faltan:$falta
 Instálalos y vuelve a ejecutar este script:
   $(paquetes)"
-  mkdir -p "$BIN" "$DATOS/miku-colgante"
-  # shellcheck disable=SC2046
-  g++ -std=c++17 -O2 -fPIC -DDATOS="\"$DATOS/miku-colgante\"" "$AQUI/wayfire/main.cpp" \
-      -o "$BIN/miku-colgante.nuevo" $(pkg-config --cflags --libs Qt6Quick Qt6Qml Qt6Gui Qt6Core)
-  mv -f "$BIN/miku-colgante.nuevo" "$BIN/miku-colgante"
-  cp -r "$AQUI"/comun/* "$AQUI/wayfire/Ventana.qml" "$DATOS/miku-colgante/"
+  instalar_programa
 
-  # misma búsqueda que hace Wayfire
-  local ini="${WAYFIRE_CONFIG_FILE:-}"
+  # --config manda; si no, la misma búsqueda que hace Wayfire
+  local ini="${WAYFIRE_INI:-${WAYFIRE_CONFIG_FILE:-}}"
   if [ -z "$ini" ]; then
     if [ -f "$CONF/wayfire/wayfire.ini" ]; then ini="$CONF/wayfire/wayfire.ini"; else ini="$CONF/wayfire.ini"; fi
   fi
@@ -89,7 +154,12 @@ Instálalos y vuelve a ejecutar este script:
     cp "$ej" "$ini"
   fi
   python3 "$AQUI/wayfire/configurar.py" poner "$ini" "$BIN/miku-colgante" "$TAM"
-  di "Wayfire listo. Cierra sesión y vuelve a entrar en Wayfire."
+  if [ -n "${WAYLAND_DISPLAY:-}" ] && [[ ${XDG_CURRENT_DESKTOP:-} != *KDE* ]] && pgrep -u "$(id -u)" -x wayfire >/dev/null; then
+    reiniciar
+    di "Wayfire listo. Si no aparece, cierra sesión y vuelve a entrar."
+  else
+    di "Wayfire listo. Cierra sesión y vuelve a entrar en Wayfire."
+  fi
 }
 
 instalar_cursor

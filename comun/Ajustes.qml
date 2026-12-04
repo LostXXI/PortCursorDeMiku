@@ -1,10 +1,12 @@
 import QtQuick
 
-// Ajustes compartidos por KDE y Wayfire. Tras cambiarlos, vuelve a ejecutar instalar.sh
+// Valores por defecto. Se cambian en vivo desde la ventana de ajustes
+// (ícono de la bandeja o "miku-colgante --ajustes"), no hace falta editar esto.
 QtObject {
-    property int tamanoMiku: 96                 // px (96 = tamaño original, 192 = doble)
+    property bool visible: true
+    property int tamanoMiku: 96                 // px (96 = tamaño original)
     property int largoCuerda: 150               // px
     property color colorCuerda: "#464646"
-    property point enganche: Qt.point(34, 44)   // del punto de clic a la base del puerro (cursor de 64 px)
+    property point enganche: Qt.point(34, 44)   // del punto de clic a donde nace la cuerda (puerro de 64 px)
     property bool ocultarEnPantallaCompleta: true   // solo KDE; en Wayfire ya queda debajo
 }

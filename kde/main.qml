@@ -21,7 +21,7 @@ QtObject {
         y: root.zona.y
         width: root.zona.width
         height: root.zona.height
-        visible: !(root.ajustes.ocultarEnPantallaCompleta && root.completa)
+        visible: root.ajustes.visible && !(root.ajustes.ocultarEnPantallaCompleta && root.completa)
 
         Colgante {
             id: colgante
@@ -33,6 +33,23 @@ QtObject {
         }
     }
 
+    // "visible|tamaño|largo|color|engancheX|engancheY", escrito por la ventana de ajustes en kwinrc
+    function leerAjustes() {
+        const v = String(KWin.readConfig("ajustes", "")).split("|");
+        if (v.length !== 6)
+            return;
+        ajustes.visible = v[0] === "1";
+        ajustes.tamanoMiku = Number(v[1]) || 96;
+        ajustes.largoCuerda = Number(v[2]) || 150;
+        ajustes.colorCuerda = v[3];
+        ajustes.enganche = Qt.point(Number(v[4]) || 0, Number(v[5]) || 0);
+        seguir();
+    }
+    readonly property Connections opciones: Connections {
+        target: Options
+        function onConfigChanged() { root.leerAjustes(); }
+    }
+
     function seguir() {
         const p = Workspace.cursorPos;
         colgante.mover(p.x - zona.x + ajustes.enganche.x, p.y - zona.y + ajustes.enganche.y);
@@ -42,5 +59,5 @@ QtObject {
         function onCursorPosChanged() { root.seguir(); }
     }
     onZonaChanged: seguir()
-    Component.onCompleted: { seguir(); colgante.reiniciar(); }
+    Component.onCompleted: { leerAjustes(); seguir(); colgante.reiniciar(); }
 }
