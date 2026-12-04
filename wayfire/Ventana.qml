@@ -42,6 +42,7 @@ QtObject {
                 anchors.fill: parent
                 visible: capa.dentro
                 activo: capa.dentro && capa.visible
+                personaje: root.ajustes.personaje
                 tamano: root.ajustes.tamanoMiku
                 largo: root.ajustes.largoCuerda
                 grosor: root.ajustes.grosorCuerda

@@ -41,10 +41,12 @@ paquetes() {
 }
 
 instalar_cursor() {
-  di "Cursor de puerro → ~/.icons/Miku-Colgante"
+  di "Cursores de puerro y baguette → ~/.icons"
   mkdir -p "$HOME/.icons"
-  rm -rf "$HOME/.icons/Miku-Colgante"
-  cp -a "$AQUI/cursor/Miku-Colgante" "$HOME/.icons/"
+  for tema in Miku-Colgante Teto-Colgante; do
+    rm -rf "$HOME/.icons/$tema"
+    cp -a "$AQUI/cursor/$tema" "$HOME/.icons/"
+  done
 }
 
 faltan() {
@@ -73,7 +75,7 @@ instalar_programa() {
 [Desktop Entry]
 Type=Application
 Name=Miku Colgante
-Comment=Ajustes de la Miku que cuelga del cursor
+Comment=Ajustes de la Miku o la Teto que cuelga del cursor
 Exec="$BIN/miku-colgante" --ajustes
 Icon=$DATOS/miku-colgante/icono.png
 Categories=Settings;

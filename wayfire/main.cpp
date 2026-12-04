@@ -75,7 +75,9 @@ struct Cursor {
 };
 static const Cursor cursores[] = {
     {"Puerro", "Miku-Colgante", {34, 44}},
+    {"Baguette", "Teto-Colgante", {36, 46}},
     {"Miku N25 Grande", "Hatsune-Miku-N25-Grande", {32, 62}},
+    {"Teto", "Teto-Animated", {32, 62}},
 };
 
 static bool cursorInstalado(const QString &tema)
@@ -158,7 +160,10 @@ static int ventanaAjustes(QApplication &app)
     QDialog d;
     d.setWindowTitle("Miku Colgante");
 
-    auto *mostrar = new QCheckBox("Mostrar a Miku");
+    auto *mostrar = new QCheckBox("Mostrar personaje");
+    auto *personaje = new QComboBox;
+    personaje->addItem("Miku", "miku");
+    personaje->addItem("Teto", "teto");
     const auto deslizador = [](int min, int max, int pagina) {
         auto *fila = new QWidget;
         auto *h = new QHBoxLayout(fila);
@@ -212,7 +217,8 @@ static int ventanaAjustes(QApplication &app)
 
     auto *f = new QFormLayout;
     f->addRow(mostrar);
-    f->addRow("Tamaño de Miku:", filaTam);
+    f->addRow("Personaje:", personaje);
+    f->addRow("Tamaño:", filaTam);
     f->addRow("Largo de la cuerda:", filaLargo);
     f->addRow("Grosor de la cuerda:", filaGrosor);
     f->addRow("Color de la cuerda:", color);
@@ -228,6 +234,7 @@ static int ventanaAjustes(QApplication &app)
     const auto pintar = [&] {
         const QSignalBlocker b1(mostrar), b2(tam), b3(largo), b4(ex), b5(ey), b6(grosor);
         mostrar->setChecked(a.visible);
+        personaje->setCurrentIndex(personaje->findData(a.personaje));
         // los deslizadores siguen a los números aunque sus señales estén bloqueadas
         tam->setValue(a.tamano);
         filaTam->findChild<QSlider *>()->setValue(a.tamano);
@@ -261,6 +268,7 @@ static int ventanaAjustes(QApplication &app)
     };
 
     QObject::connect(mostrar, &QCheckBox::toggled, &d, [&](bool x) { a.visible = x; cambio(); });
+    QObject::connect(personaje, &QComboBox::activated, &d, [&] { a.personaje = personaje->currentData().toString(); cambio(); });
     QObject::connect(tam, &QSpinBox::valueChanged, &d, [&](int x) { a.tamano = x; cambio(); });
     QObject::connect(largo, &QSpinBox::valueChanged, &d, [&](int x) { a.largo = x; cambio(); });
     QObject::connect(grosor, &QSpinBox::valueChanged, &d, [&](int x) { a.grosor = x; cambio(); });
@@ -317,7 +325,7 @@ public:
         : salir(std::move(alSalir))
     {
         menu.addAction("Ajustes…", this, &Bandeja::abrirAjustes);
-        ver = menu.addAction("Mostrar a Miku");
+        ver = menu.addAction("Mostrar personaje");
         ver->setCheckable(true);
         connect(ver, &QAction::triggered, this, [](bool x) {
             Ajustes a = Ajustes::leer();
@@ -424,6 +432,7 @@ int main(int argc, char **argv)
         if (!props)
             return;
         props->setProperty("visible", a.visible);
+        props->setProperty("personaje", a.personaje);
         props->setProperty("tamanoMiku", a.tamano);
         props->setProperty("largoCuerda", a.largo);
         props->setProperty("grosorCuerda", a.grosor);

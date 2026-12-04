@@ -9,6 +9,7 @@
 
 struct Ajustes {
     bool visible = true;
+    QString personaje = "miku"; // miku o teto
     int tamano = 96;
     int largo = 150;
     int grosor = 3;
@@ -19,7 +20,7 @@ struct Ajustes {
 
     bool operator==(const Ajustes &o) const
     {
-        return visible == o.visible && tamano == o.tamano && largo == o.largo && grosor == o.grosor && color == o.color && enganche == o.enganche;
+        return visible == o.visible && personaje == o.personaje && tamano == o.tamano && largo == o.largo && grosor == o.grosor && color == o.color && enganche == o.enganche;
     }
     bool operator!=(const Ajustes &o) const { return !(*this == o); }
 
@@ -38,6 +39,8 @@ struct Ajustes {
             return ok ? qBound(min, v, max) : defecto;
         };
         a.visible = s.value("visible", a.visible).toBool();
+        if (s.value("personaje").toString() == "teto")
+            a.personaje = "teto";
         a.tamano = entero("tamano", a.tamano, TamMin, TamMax);
         a.largo = entero("largo", a.largo, LargoMin, LargoMax);
         a.grosor = entero("grosor", a.grosor, GrosorMin, GrosorMax);
@@ -53,6 +56,7 @@ struct Ajustes {
         QDir().mkpath(QFileInfo(archivo()).path());
         QSettings s(archivo(), QSettings::IniFormat);
         s.setValue("visible", visible);
+        s.setValue("personaje", personaje);
         s.setValue("tamano", tamano);
         s.setValue("largo", largo);
         s.setValue("grosor", grosor);
@@ -64,6 +68,6 @@ struct Ajustes {
     // formato que lee kde/main.qml
     QString paraKwin() const
     {
-        return QString("%1|%2|%3|%4|%5|%6|%7").arg(visible ? 1 : 0).arg(tamano).arg(largo).arg(color.name()).arg(enganche.x()).arg(enganche.y()).arg(grosor);
+        return QString("%1|%2|%3|%4|%5|%6|%7|%8").arg(visible ? 1 : 0).arg(tamano).arg(largo).arg(color.name()).arg(enganche.x()).arg(enganche.y()).arg(grosor).arg(personaje);
     }
 };

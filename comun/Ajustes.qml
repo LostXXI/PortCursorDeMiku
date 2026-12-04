@@ -4,6 +4,7 @@ import QtQuick
 // (ícono de la bandeja o "miku-colgante --ajustes"), no hace falta editar esto.
 QtObject {
     property bool visible: true
+    property string personaje: "miku"           // miku o teto
     property int tamanoMiku: 96                 // px (96 = tamaño original)
     property int largoCuerda: 150               // px
     property int grosorCuerda: 3                // px

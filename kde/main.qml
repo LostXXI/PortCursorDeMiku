@@ -27,6 +27,7 @@ QtObject {
             id: colgante
             anchors.fill: parent
             activo: capa.visible
+            personaje: root.ajustes.personaje
             tamano: root.ajustes.tamanoMiku
             largo: root.ajustes.largoCuerda
             grosor: root.ajustes.grosorCuerda
@@ -34,7 +35,7 @@ QtObject {
         }
     }
 
-    // "visible|tamaño|largo|color|engancheX|engancheY|grosor", escrito por la ventana de ajustes en kwinrc
+    // "visible|tamaño|largo|color|engancheX|engancheY|grosor|personaje", escrito por la ventana de ajustes en kwinrc
     function leerAjustes() {
         const v = String(KWin.readConfig("ajustes", "")).split("|");
         if (v.length < 6)
@@ -43,6 +44,7 @@ QtObject {
         ajustes.tamanoMiku = Number(v[1]) || 96;
         ajustes.largoCuerda = Number(v[2]) || 150;
         ajustes.colorCuerda = v[3];
+        ajustes.personaje = v[7] || "miku";
         ajustes.grosorCuerda = Number(v[6]) || 3;
         ajustes.enganche = Qt.point(Number(v[4]) || 0, Number(v[5]) || 0);
         seguir();

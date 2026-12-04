@@ -1,14 +1,16 @@
 import QtQuick
 
-// Cuerda (integración de Verlet) con Miku en la punta. No depende de KWin.
+// Cuerda (integración de Verlet) con Miku o Teto en la punta. No depende de KWin.
 Item {
     id: c
     property bool activo: true
+    property string personaje: "miku"   // miku o teto
     property real tamano: 96
     property real largo: 150
     property real grosor: 3
     property color colorCuerda: "#464646"
 
+    readonly property bool teto: personaje === "teto"
     readonly property int tramos: 8
     readonly property real esc: tamano / 96
     readonly property real gravedad: 2600
@@ -48,6 +50,7 @@ Item {
     }
 
     function despertar() { quieta = 0; despierta = true; }
+    onPersonajeChanged: despertar()
     onTamanoChanged: despertar()
     onLargoChanged: despertar()
     onGrosorChanged: dibujar()
@@ -61,8 +64,9 @@ Item {
         const n = tramos, L = largo / n, h = paso;
         const X = xs, Y = ys, PX = px, PY = py;
         if (X.length !== n + 1) return;
-        // límites de la pantalla para la punta, según el contorno de Miku
-        const izq = 34 * esc, der = width - 36 * esc, arr = 6 * esc, aba = height - 54 * esc;
+        // límites de la pantalla para la punta, según el contorno del personaje
+        const b = teto ? [26, 30, 12, 40] : [34, 36, 6, 54];
+        const izq = b[0] * esc, der = width - b[1] * esc, arr = b[2] * esc, aba = height - b[3] * esc;
         resto = Math.min(resto + dt, 0.05);
         const total = Math.floor(resto / h);
         if (total < 1) return;
@@ -172,7 +176,7 @@ Item {
             AnimatedImage {
                 required property string modelData
                 anchors.fill: parent
-                source: "img/" + modelData + ".gif"
+                source: "img/" + (c.teto ? "teto/" : "") + modelData + ".gif"
                 visible: c.estado === modelData
                 playing: visible && c.activo
                 speed: modelData === "dormida" ? 0.5 : 1

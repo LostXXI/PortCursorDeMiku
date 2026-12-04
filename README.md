@@ -1,6 +1,6 @@
 # Miku Colgante
 
-Hatsune Miku cuelga del cursor con una cuerda y se balancea al mover el mouse.
+Hatsune Miku (o Kasane Teto, si la prefieres) cuelga del cursor con una cuerda y se balancea al mover el mouse.
 Funciona en **Void + KDE**, **Void + Wayfire** y **Artix + Wayfire**.
 
 ## Instalar
@@ -22,8 +22,8 @@ activa los plugins `ipc`, `ipc-rules` y `autostart`, pone el cursor y el autoarr
 
 Miku tiene un ícono en la bandeja del sistema:
 
-- **Clic izquierdo:** abre los ajustes (tamaño de Miku; largo, grosor y color de la cuerda; y cursor).
-- **Clic derecho:** Ajustes, Mostrar a Miku y Salir.
+- **Clic izquierdo:** abre los ajustes (personaje: Miku o Teto; tamaño; largo, grosor y color de la cuerda; y cursor: puerro o baguette).
+- **Clic derecho:** Ajustes, Mostrar personaje y Salir.
 
 Los cambios se ven al instante y se guardan en `~/.config/miku-colgante/ajustes.ini`.
 
@@ -36,4 +36,7 @@ En Wayfire la barra debe tener bandeja (en Waybar, el módulo `tray`). Si no la 
 
 ## Créditos
 
-Dibujos y cursores: XianKuang (线框), «初音未来 3.7» — https://x.com/xiankuangxk
+- Miku y cursor de puerro: XianKuang (线框), «初音未来 3.7» — https://x.com/xiankuangxk
+- Teto: dibujos de BLZ, adaptados para colgar de la cuerda.
+
+Proyecto de fans sin fines de lucro. Los derechos de los dibujos son de sus autores.

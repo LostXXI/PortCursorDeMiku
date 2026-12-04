@@ -1,5 +1,5 @@
 #!/bin/bash
-# Quita la Miku colgante de KDE y Wayfire. El cursor de puerro (~/.icons/Miku-Colgante) se conserva.
+# Quita la Miku colgante de KDE y Wayfire. Los cursores (~/.icons/Miku-Colgante y Teto-Colgante) se conservan.
 set -uo pipefail
 AQUI=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 WAYFIRE_INI=""

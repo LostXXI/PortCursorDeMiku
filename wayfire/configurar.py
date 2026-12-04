@@ -81,7 +81,7 @@ def main():
                 del lin[o[0]:o[1]]
             if clave == "miku_colgante":
                 t = opcion(lin, "input", "cursor_theme")
-                opcion_es_miku = bool(t) and "Miku-Colgante" in lin[t[0]]
+                opcion_es_miku = bool(t) and any(c in lin[t[0]] for c in ("Miku-Colgante", "Teto-Colgante"))
     nuevo = "\n".join(lin) + "\n"
     if nuevo == original:
         print(f"{ini}: sin cambios")
