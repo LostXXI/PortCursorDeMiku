@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Id": "miku-colgante",
+        "Name": "Miku Colgante",
+        "Description": "Hatsune Miku cuelga del cursor con una cuerda (arte de XianKuang)",
+        "Icon": "input-mouse",
+        "Version": "1.0",
+        "License": "GPL"
+    },
+    "X-Plasma-API": "declarativescript",
+    "X-Plasma-MainScript": "ui/main.qml"
+}
