@@ -7,8 +7,8 @@ Item {
     property string personaje: "miku"   // miku o teto
     property real tamano: 96
     property real largo: 150
-    property real grosor: 3
-    property color colorCuerda: "#464646"
+    property real grosor: 2
+    property color colorCuerda: "#a8405a"
 
     readonly property bool teto: personaje === "teto"
     readonly property int tramos: 8

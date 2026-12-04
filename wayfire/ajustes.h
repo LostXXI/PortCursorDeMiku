@@ -12,8 +12,8 @@ struct Ajustes {
     QString personaje = "miku"; // miku o teto
     int tamano = 96;
     int largo = 150;
-    int grosor = 3;
-    QColor color{"#464646"};
+    int grosor = 2;
+    QColor color{"#a8405a"};
     QPoint enganche{34, 44};
 
     static constexpr int TamMin = 32, TamMax = 384, LargoMin = 20, LargoMax = 800, GrosorMin = 1, GrosorMax = 20, EngMin = -64, EngMax = 256;

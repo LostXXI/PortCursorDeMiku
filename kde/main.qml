@@ -45,7 +45,7 @@ QtObject {
         ajustes.largoCuerda = Number(v[2]) || 150;
         ajustes.colorCuerda = v[3];
         ajustes.personaje = v[7] || "miku";
-        ajustes.grosorCuerda = Number(v[6]) || 3;
+        ajustes.grosorCuerda = Number(v[6]) || 2;
         ajustes.enganche = Qt.point(Number(v[4]) || 0, Number(v[5]) || 0);
         seguir();
     }
