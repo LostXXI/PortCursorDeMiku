@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Añade o quita Miku Colgante en wayfire.ini sin tocar el resto (deja una copia .bak-miku)."""
+"""Añade o quita Miku Colgante en wayfire.ini sin tocar el resto (deja una copia .bak-miku).
+
+  configurar.py poner  INI PROGRAMA TAMAÑO   instalar (el cursor solo se cambia la primera vez)
+  configurar.py quitar INI
+  configurar.py cursor INI TEMA TAMAÑO       cambiar el cursor
+  configurar.py leer   INI                   muestra el tema de cursor actual
+"""
 import os, re, shutil, sys
 
 def seccion(lin, nombre):
@@ -47,8 +53,16 @@ def main():
     ini = os.path.realpath(ini)
     original = open(ini, encoding="utf-8").read()
     lin = original.splitlines()
-    if accion == "poner":
+    if accion == "leer":
+        o = opcion(lin, "input", "cursor_theme")
+        print(lin[o[0]].split("=", 1)[1].strip() if o else "")
+        return
+    if accion == "cursor":
+        poner(lin, "input", "cursor_theme", sys.argv[3])
+        poner(lin, "input", "cursor_size", sys.argv[4])
+    elif accion == "poner":
         binario, tam = sys.argv[3:5]
+        primera = opcion(lin, "autostart", "miku_colgante") is None
         o, lista = plugins(lin)
         faltan = [p for p in ("ipc", "ipc-rules", "autostart") if p not in lista]
         if not o:
@@ -56,8 +70,9 @@ def main():
             sys.exit(f"{ini} no tiene 'plugins' en [core]. Añade esa línea con tus plugins más: ipc ipc-rules autostart")
         if faltan:
             lin[o[0]:o[1]] = ["plugins = \\"] + [f"  {p} \\" for p in lista + faltan[:-1]] + [f"  {faltan[-1]}"]
-        poner(lin, "input", "cursor_theme", "Miku-Colgante")
-        poner(lin, "input", "cursor_size", tam)
+        if primera:
+            poner(lin, "input", "cursor_theme", "Miku-Colgante")
+            poner(lin, "input", "cursor_size", tam)
         poner(lin, "autostart", "miku_colgante", binario)
     else:
         for sec, clave in (("autostart", "miku_colgante"), ("input", "cursor_theme"), ("input", "cursor_size")):

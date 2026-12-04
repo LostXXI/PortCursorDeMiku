@@ -32,6 +32,7 @@
 #include <QSystemTrayIcon>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <algorithm>
 #include <functional>
 #include <memory>
 
@@ -64,6 +65,57 @@ static void aplicarEnKde(const Ajustes &a)
         return;
     QProcess::execute("kwriteconfig6", {"--file", "kwinrc", "--group", "Script-miku-colgante", "--key", "ajustes", a.paraKwin()});
     kwin("/KWin", "org.kde.KWin", "reconfigure");
+}
+
+// Cursores con punto de enganche conocido, todos a 64 px
+struct Cursor {
+    const char *nombre;
+    const char *tema;
+    QPoint enganche;
+};
+static const Cursor cursores[] = {
+    {"Puerro", "Miku-Colgante", {34, 44}},
+    {"Miku N25 Grande", "Hatsune-Miku-N25-Grande", {32, 62}},
+};
+
+static bool cursorInstalado(const QString &tema)
+{
+    QStringList bases{QDir::homePath() + "/.icons"};
+    for (const QString &d : QStandardPaths::standardLocations(QStandardPaths::GenericDataLocation))
+        bases << d + "/icons";
+    return std::any_of(bases.cbegin(), bases.cend(), [&](const QString &b) { return QFileInfo::exists(b + '/' + tema + "/cursors"); });
+}
+
+static QString wayfireIni()
+{
+    // Wayfire define esta variable para los programas que abre
+    const QString ini = qEnvironmentVariable("WAYFIRE_CONFIG_FILE");
+    if (!ini.isEmpty())
+        return ini;
+    const QString conf = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    const QString propia = conf + "/wayfire/wayfire.ini";
+    return QFileInfo::exists(propia) ? propia : conf + "/wayfire.ini";
+}
+
+static QString cursorActual()
+{
+    QProcess p;
+    if (esKde())
+        p.start("kreadconfig6", {"--file", "kcminputrc", "--group", "Mouse", "--key", "cursorTheme"});
+    else
+        p.start("python3", {datos() + "/configurar.py", "leer", wayfireIni()});
+    p.waitForFinished(3000);
+    return QString::fromUtf8(p.readAllStandardOutput()).trimmed();
+}
+
+static void ponerCursor(const QString &tema)
+{
+    if (esKde()) {
+        QProcess::execute("kwriteconfig6", {"--file", "kcminputrc", "--group", "Mouse", "--key", "cursorSize", "--notify", "64"});
+        QProcess::startDetached("plasma-apply-cursortheme", {tema, "--size", "64"});
+    } else {
+        QProcess::execute("python3", {datos() + "/configurar.py", "cursor", wayfireIni(), tema, "64"});
+    }
 }
 
 // Avisa cuando cambia ajustes.ini. Al guardar se reemplaza el archivo, por eso se vigila también su carpeta.
@@ -129,10 +181,22 @@ static int ventanaAjustes(QApplication &app)
     auto *color = new QPushButton;
 
     auto *cursor = new QComboBox;
-    cursor->addItem("Puerro, 64 px", QPoint(34, 44));
-    cursor->addItem("Miku N25 Grande, 64 px", QPoint(32, 62));
-    cursor->addItem("Punta del cursor", QPoint(0, 0));
-    cursor->addItem("Personalizado");
+    const QString actual = cursorActual();
+    for (const Cursor &c : cursores) {
+        if (cursorInstalado(c.tema))
+            cursor->addItem(c.nombre, QString(c.tema));
+    }
+    if (cursor->findData(actual) < 0)
+        cursor->addItem(actual.isEmpty() ? QString("Otro") : "Otro: " + actual, actual);
+    cursor->setCurrentIndex(cursor->findData(actual));
+    // enganche que corresponde al cursor elegido
+    const auto engancheDe = [cursor](QPoint defecto) {
+        for (const Cursor &c : cursores) {
+            if (cursor->currentData().toString() == c.tema)
+                return c.enganche;
+        }
+        return defecto;
+    };
     auto *ex = new QSpinBox, *ey = new QSpinBox;
     for (auto [n, p] : {std::pair(ex, "X: "), std::pair(ey, "Y: ")}) {
         n->setRange(Ajustes::EngMin, Ajustes::EngMax);
@@ -150,7 +214,7 @@ static int ventanaAjustes(QApplication &app)
     f->addRow("Tamaño de Miku:", filaTam);
     f->addRow("Largo de la cuerda:", filaLargo);
     f->addRow("Color de la cuerda:", color);
-    f->addRow("Cuerda para el cursor:", cursor);
+    f->addRow("Cursor:", cursor);
     f->addRow("Punto de enganche:", filaEng);
     auto *botones = new QDialogButtonBox(QDialogButtonBox::RestoreDefaults | QDialogButtonBox::Close);
     botones->button(QDialogButtonBox::RestoreDefaults)->setText("Restaurar");
@@ -160,7 +224,7 @@ static int ventanaAjustes(QApplication &app)
     v->addWidget(botones);
 
     const auto pintar = [&] {
-        const QSignalBlocker b1(mostrar), b2(tam), b3(largo), b4(cursor), b5(ex), b6(ey);
+        const QSignalBlocker b1(mostrar), b2(tam), b3(largo), b4(ex), b5(ey);
         mostrar->setChecked(a.visible);
         // los deslizadores siguen a los números aunque sus señales estén bloqueadas
         tam->setValue(a.tamano);
@@ -174,10 +238,6 @@ static int ventanaAjustes(QApplication &app)
         color->setText(a.color.name());
         ex->setValue(a.enganche.x());
         ey->setValue(a.enganche.y());
-        int i = 0;
-        while (i < cursor->count() - 1 && cursor->itemData(i).toPoint() != a.enganche)
-            ++i;
-        cursor->setCurrentIndex(i);
     };
 
     // al disco enseguida; a KWin cuando se deja de mover el control
@@ -201,11 +261,12 @@ static int ventanaAjustes(QApplication &app)
     QObject::connect(largo, &QSpinBox::valueChanged, &d, [&](int x) { a.largo = x; cambio(); });
     QObject::connect(ex, &QSpinBox::valueChanged, &d, [&](int x) { a.enganche.setX(x); cambio(); });
     QObject::connect(ey, &QSpinBox::valueChanged, &d, [&](int y) { a.enganche.setY(y); cambio(); });
-    QObject::connect(cursor, &QComboBox::activated, &d, [&](int i) {
-        if (i < cursor->count() - 1) {
-            a.enganche = cursor->itemData(i).toPoint();
-            cambio();
-        }
+    QObject::connect(cursor, &QComboBox::activated, &d, [&] {
+        const QString tema = cursor->currentData().toString();
+        if (!tema.isEmpty())
+            ponerCursor(tema);
+        a.enganche = engancheDe(a.enganche);
+        cambio();
     });
     QObject::connect(color, &QPushButton::clicked, &d, [&] {
         const QColor c = QColorDialog::getColor(a.color, &d, "Color de la cuerda");
@@ -215,7 +276,11 @@ static int ventanaAjustes(QApplication &app)
         }
     });
     QObject::connect(botones, &QDialogButtonBox::rejected, &d, &QDialog::close);
-    QObject::connect(botones->button(QDialogButtonBox::RestoreDefaults), &QPushButton::clicked, &d, [&] { a = Ajustes(); cambio(); });
+    QObject::connect(botones->button(QDialogButtonBox::RestoreDefaults), &QPushButton::clicked, &d, [&] {
+        a = Ajustes();
+        a.enganche = engancheDe(a.enganche);
+        cambio();
+    });
 
     // cambios hechos desde la bandeja con esta ventana abierta
     Vigia vigia(&d, [&] {

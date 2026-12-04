@@ -68,7 +68,7 @@ instalar_programa() {
   g++ -std=c++17 -O2 -fPIC -DDATOS="\"$DATOS/miku-colgante\"" "$AQUI/wayfire/main.cpp" \
       -o "$BIN/miku-colgante.nuevo" $(pkg-config --cflags --libs Qt6Widgets Qt6DBus Qt6Quick Qt6Qml)
   mv -f "$BIN/miku-colgante.nuevo" "$BIN/miku-colgante"
-  cp -r "$AQUI"/comun/* "$AQUI/wayfire/Ventana.qml" "$DATOS/miku-colgante/"
+  cp -r "$AQUI"/comun/* "$AQUI/wayfire/Ventana.qml" "$AQUI/wayfire/configurar.py" "$DATOS/miku-colgante/"
   cat > "$DATOS/applications/miku-colgante.desktop" <<FIN
 [Desktop Entry]
 Type=Application
@@ -88,6 +88,11 @@ reiniciar() {
   setsid "$BIN/miku-colgante" "$@" >/dev/null 2>&1 </dev/null &
 }
 
+scripting() {
+  local metodo=$1; shift
+  dbus-send --session --print-reply --dest=org.kde.KWin /Scripting "org.kde.kwin.Scripting.$metodo" "$@" >/dev/null 2>&1 || true
+}
+
 instalar_kde() {
   di "KDE: script de KWin"
   local tmp; tmp=$(mktemp -d)
@@ -98,8 +103,11 @@ instalar_kde() {
   rm -rf "$DATOS/kwin/scripts/miku-colgante"
   cp -r "$tmp/miku-colgante" "$DATOS/kwin/scripts/"
   rm -rf "$tmp"
-  kwriteconfig6 --file kcminputrc --group Mouse --key cursorSize --notify "$TAM"
-  plasma-apply-cursortheme Miku-Colgante --size "$TAM" >/dev/null 2>&1 || true
+  # el cursor solo se cambia la primera vez; al actualizar se respeta el que uses
+  if [ "$(kreadconfig6 --file kwinrc --group Plugins --key miku-colganteEnabled)" != true ]; then
+    kwriteconfig6 --file kcminputrc --group Mouse --key cursorSize --notify "$TAM"
+    plasma-apply-cursortheme Miku-Colgante --size "$TAM" >/dev/null 2>&1 || true
+  fi
   kwriteconfig6 --file kwinrc --group Plugins --key miku-colganteEnabled true
   local falta; falta=$(faltan kde)
   if [ -z "$falta" ]; then
@@ -119,9 +127,15 @@ Para tenerlos, instala esto y repite:
   $(paquetes)"
   fi
   if [[ ${XDG_CURRENT_DESKTOP:-} == *KDE* ]]; then
-    dbus-send --session --print-reply --dest=org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript string:miku-colgante >/dev/null 2>&1 || true
-    dbus-send --session --type=method_call --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure || true
+    # KWin no relee un script que ya cargó desde la misma ruta: en esta sesión se usa una copia
+    # en una ruta nueva. En la próxima cargará la instalada.
+    local copia; copia=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/miku-colgante-kwin.XXXXXX")
+    cp -r "$DATOS/kwin/scripts/miku-colgante/." "$copia/"
+    scripting unloadScript string:miku-colgante
+    scripting loadDeclarativeScript "string:$copia/contents/ui/main.qml" string:miku-colgante
+    dbus-send --session --print-reply --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure >/dev/null || true
     sleep 1
+    scripting start
     if ! dbus-send --session --print-reply --dest=org.kde.KWin /Scripting org.kde.kwin.Scripting.isScriptLoaded string:miku-colgante 2>/dev/null | grep -q "boolean true"; then
       di "Miku aparecerá cuando vuelvas a iniciar sesión."
     fi

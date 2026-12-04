@@ -16,13 +16,13 @@ Se compila un programa pequeño (bandeja, ajustes y, en Wayfire, la propia Miku)
 algún paquete, el instalador muestra el comando para tu distro. Wayfire debe estar instalado antes.
 
 En Wayfire, el instalador modifica `wayfire.ini` (deja una copia `.bak-miku`):
-activa los plugins `ipc`, `ipc-rules` y `autostart`, pone el cursor y el autoarranque.
+activa los plugins `ipc`, `ipc-rules` y `autostart`, pone el cursor y el autoarranque. El cursor solo se cambia la primera vez.
 
 ## Ajustar
 
 Miku tiene un ícono en la bandeja del sistema:
 
-- **Clic izquierdo:** abre los ajustes (tamaño, largo y color de la cuerda, punto de enganche).
+- **Clic izquierdo:** abre los ajustes (tamaño, cuerda, color y cursor).
 - **Clic derecho:** Ajustes, Mostrar a Miku y Salir.
 
 Los cambios se ven al instante y se guardan en `~/.config/miku-colgante/ajustes.ini`.
